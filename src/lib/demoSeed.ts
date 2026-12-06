@@ -1,0 +1,145 @@
+import { generateRecommendation } from './recommendationEngine';
+import type { FarmProfile, SavedAssessmentBundle, SoilAssessmentRecord } from './types';
+
+export const DEMO_USER = {
+  id: 'demo-farmer-001',
+  email: 'asha.demo@soilwise.example',
+  fullName: 'Asha Deshmukh (Demo Farmer)',
+};
+
+export const DEMO_FARMS: FarmProfile[] = [
+  {
+    id: 'demo-farm-1',
+    userId: DEMO_USER.id,
+    name: 'East Terrace Plot',
+    countryRegion: 'Karnataka, India',
+    administrativeArea: 'Dharwad District',
+    locationText: 'Near Kalghatgi Road (rainfed ridge)',
+    latitude: 15.4589,
+    longitude: 75.0078,
+    elevationMeters: 730,
+    geoContext: {
+      latitude: 15.4589,
+      longitude: 75.0078,
+      formattedAddress: 'Dharwad, Karnataka, India',
+      country: 'India',
+      administrativeArea: 'Karnataka',
+      elevationMeters: 730,
+      annualRainfallMm: 790,
+      meanAnnualTempC: 24.5,
+      warmestMonthTempC: 29.2,
+      coldestMonthTempC: 21.3,
+      driestMonthRainfallMm: 4,
+      wettestMonthRainfallMm: 185,
+      biome: 'tropical_monsoon_savanna',
+      biomeLabel: 'Tropical Monsoon / Wet-Dry Zone',
+      biomeSummary:
+        'Distinct rainy and dry seasons (~790 mm/yr) supporting monsoon cereals/oilseeds followed by residual-moisture or irrigated winter crops.',
+      climateZoneNotes:
+        'Strong seasonal contrast (~185 mm wettest month vs. ~4 mm driest month).',
+      inferredWaterRegime: 'rainfed_moderate',
+      climateDataSource: 'Illustrative demo climate profile',
+      resolvedAt: '2026-10-12T08:30:00.000Z',
+    },
+    areaValue: 3.5,
+    areaUnit: 'acres',
+    soilTexture: 'loamy',
+    waterAvailability: 'rainfed_moderate',
+    typicalSeason: 'kharif_monsoon',
+    previousCrop: 'Maize',
+    notes: 'Sample farm profile for exploring Soilwise demo mode.',
+    createdAt: '2026-10-12T08:30:00.000Z',
+    updatedAt: '2026-10-12T08:30:00.000Z',
+  },
+  {
+    id: 'demo-farm-2',
+    userId: DEMO_USER.id,
+    name: 'Lower Well Field',
+    countryRegion: 'Karnataka, India',
+    administrativeArea: 'Dharwad District',
+    locationText: 'Valley floor plot with borewell access',
+    latitude: 15.4412,
+    longitude: 75.0211,
+    elevationMeters: 695,
+    areaValue: 2.0,
+    areaUnit: 'acres',
+    soilTexture: 'clay',
+    waterAvailability: 'irrigated',
+    typicalSeason: 'rabi_cool',
+    previousCrop: 'Soybean',
+    notes: 'Cool-season irrigated plot sample.',
+    createdAt: '2026-09-20T10:15:00.000Z',
+    updatedAt: '2026-09-20T10:15:00.000Z',
+  },
+];
+
+export const DEMO_ASSESSMENTS: SoilAssessmentRecord[] = [
+  {
+    id: 'demo-assess-1',
+    userId: DEMO_USER.id,
+    farmId: 'demo-farm-1',
+    farmName: 'East Terrace Plot',
+    farmRegion: 'Karnataka, India',
+    assessmentMode: 'full_lab',
+    testDate: '2026-11-18',
+    nitrogenValue: 145,
+    nitrogenUnit: 'kg/ha',
+    nitrogenSource: 'lab_report',
+    phosphorusValue: 22,
+    phosphorusUnit: 'kg/ha',
+    phosphorusSource: 'lab_report',
+    potassiumValue: 185,
+    potassiumUnit: 'kg/ha',
+    potassiumSource: 'lab_report',
+    soilPh: 6.4,
+    phSource: 'lab_report',
+    soilTexture: 'loamy',
+    waterAvailability: 'rainfed_moderate',
+    season: 'kharif_monsoon',
+    previousCrop: 'Maize',
+    notes: 'Sample lab test after harvest. Used to compare legume rotation options.',
+    attachmentNote: 'Sample reference: District Soil Testing Lab Report #ST-402 (values entered manually)',
+    geoContext: DEMO_FARMS[0].geoContext,
+    createdAt: '2026-11-18T14:20:00.000Z',
+    updatedAt: '2026-11-18T14:20:00.000Z',
+  },
+  {
+    id: 'demo-assess-2',
+    userId: DEMO_USER.id,
+    farmId: 'demo-farm-2',
+    farmName: 'Lower Well Field',
+    farmRegion: 'Karnataka, India',
+    assessmentMode: 'full_lab',
+    testDate: '2026-10-28',
+    nitrogenValue: 210,
+    nitrogenUnit: 'kg/ha',
+    nitrogenSource: 'test_kit',
+    phosphorusValue: null,
+    phosphorusUnit: 'kg/ha',
+    phosphorusSource: 'unknown',
+    potassiumValue: 160,
+    potassiumUnit: 'kg/ha',
+    potassiumSource: 'farmer_estimate',
+    soilPh: 7.1,
+    phSource: 'test_kit',
+    soilTexture: 'clay',
+    waterAvailability: 'irrigated',
+    season: 'rabi_cool',
+    previousCrop: 'Soybean',
+    notes: 'Sample partial assessment showing how missing phosphorus is handled honestly.',
+    createdAt: '2026-10-28T09:10:00.000Z',
+    updatedAt: '2026-10-28T09:10:00.000Z',
+  },
+];
+
+export function buildDemoBundles(): SavedAssessmentBundle[] {
+  return DEMO_ASSESSMENTS.map((assessment) => {
+    const farm =
+      DEMO_FARMS.find((f) => f.id === assessment.farmId) ?? DEMO_FARMS[0];
+    const recommendation = generateRecommendation(farm, assessment, {
+      assessmentId: assessment.id,
+      isDemoData: true,
+    });
+    return { assessment, recommendation };
+  });
+}

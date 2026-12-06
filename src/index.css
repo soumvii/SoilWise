@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #FAF8F3;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F5F2EA;
+  --border-hairline: #DED8CB;
+  --border-strong: #C6BFAE;
+  --text-primary: #1C241E;
+  --text-secondary: #3D4A40;
+  --text-muted: #5A665E;
+  --accent-primary: #1B4332;
+  --accent-primary-hover: #133124;
+  --accent-secondary: #4A7C59;
+  --accent-soft: #E9EFE9;
+  --highlight-amber: #B45309;
+  --highlight-terracotta: #9A4A2E;
+  --status-good-bg: #EBF3EC;
+  --status-good-fg: #184E32;
+  --status-warn-bg: #FEF5E6;
+  --status-warn-fg: #854D0E;
+  --status-bad-bg: #FCECEB;
+  --status-bad-fg: #991B1B;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+html {
+  background-color: #FAF8F3;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #FAF8F3;
+  color: var(--text-primary);
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+/* Crisp, Solid Botanical Tactile Card & Surface System (No glassmorphism, no blurry backdrops) */
+.surface-card {
+  background-color: #FFFFFF;
+  border: 1px solid #DED8CB;
+  box-shadow: 0 1px 3px rgba(27, 67, 50, 0.04), 0 4px 12px -4px rgba(27, 67, 50, 0.03);
+}
+
+.surface-elevated {
+  background-color: #FFFFFF;
+  border: 1px solid #DED8CB;
+  box-shadow: 0 4px 20px -4px rgba(27, 67, 50, 0.08), 0 1px 3px rgba(27, 67, 50, 0.04);
+}
+
+.surface-subtle {
+  background-color: #F5F2EA;
+  border: 1px solid #E5DFD3;
+}
+
+.surface-emerald {
+  background-color: #1B4332;
+  color: #FAF8F3;
+  border: 1px solid #1B4332;
+  box-shadow: 0 4px 14px -3px rgba(27, 67, 50, 0.25);
+}
+
+.input-clean {
+  background-color: #FFFFFF;
+  border: 1px solid #DED8CB;
+  box-shadow: 0 1px 2px rgba(27, 67, 50, 0.02);
+}
+
+.input-clean:focus {
+  background-color: #FFFFFF;
+  border-color: #1B4332;
+  outline: 2px solid #1B4332;
+  outline-offset: -1px;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  .surface-card,
+  .surface-elevated,
+  .surface-subtle {
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    border-color: #D4D4D4 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-full {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}

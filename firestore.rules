@@ -1,0 +1,616 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global Safety Net — default deny everything unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Reusable Global Helpers (Phase 3)
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() &&
+        request.auth.uid == userId &&
+        request.auth.token.email_verified == true;
+    }
+
+    // -------------------------------------------------------------------------
+    // Domain Enum & Value Validators
+    // -------------------------------------------------------------------------
+    function isValidAreaUnit(unit) {
+      return unit in ['acres', 'hectares'];
+    }
+
+    function isValidNutrientUnit(unit) {
+      return unit in ['kg/ha', 'ppm', 'lb/acre'];
+    }
+
+    function isValidMeasurementSource(src) {
+      return src in ['lab_report', 'test_kit', 'farmer_estimate', 'unknown'];
+    }
+
+    function isValidSoilTexture(texture) {
+      return texture in ['sandy', 'loamy', 'clay', 'silty', 'peaty', 'unknown'];
+    }
+
+    function isValidWater(water) {
+      return water in ['rainfed_low', 'rainfed_moderate', 'rainfed_high', 'irrigated', 'unknown'];
+    }
+
+    function isValidSeason(season) {
+      return season in [
+        'kharif_monsoon',
+        'rabi_cool',
+        'zaid_summer',
+        'spring',
+        'summer',
+        'autumn',
+        'year_round',
+        'unknown'
+      ];
+    }
+
+    function isValidAssessmentMode(mode) {
+      return mode in ['location_quick', 'full_lab'];
+    }
+
+    function isValidBiome(biome) {
+      return biome in [
+        'arid_desert',
+        'semi_arid_steppe',
+        'tropical_rainforest',
+        'tropical_monsoon_savanna',
+        'humid_subtropical',
+        'mediterranean',
+        'temperate',
+        'highland_montane',
+        'polar_tundra'
+      ];
+    }
+
+    function isValidGeoContext(geo) {
+      return geo == null || (
+        geo is map &&
+        geo.keys().hasAll([
+          'latitude',
+          'longitude',
+          'formattedAddress',
+          'country',
+          'administrativeArea',
+          'placeId',
+          'elevationMeters',
+          'annualRainfallMm',
+          'meanAnnualTempC',
+          'warmestMonthTempC',
+          'coldestMonthTempC',
+          'driestMonthRainfallMm',
+          'wettestMonthRainfallMm',
+          'biome',
+          'biomeLabel',
+          'biomeSummary',
+          'climateZoneNotes',
+          'inferredWaterRegime',
+          'climateDataSource',
+          'resolvedAt'
+        ]) &&
+        geo.keys().hasOnly([
+          'latitude',
+          'longitude',
+          'formattedAddress',
+          'country',
+          'administrativeArea',
+          'placeId',
+          'elevationMeters',
+          'annualRainfallMm',
+          'meanAnnualTempC',
+          'warmestMonthTempC',
+          'coldestMonthTempC',
+          'driestMonthRainfallMm',
+          'wettestMonthRainfallMm',
+          'biome',
+          'biomeLabel',
+          'biomeSummary',
+          'climateZoneNotes',
+          'inferredWaterRegime',
+          'climateDataSource',
+          'resolvedAt'
+        ]) &&
+        geo.latitude is number && geo.latitude >= -90 && geo.latitude <= 90 &&
+        geo.longitude is number && geo.longitude >= -180 && geo.longitude <= 180 &&
+        geo.formattedAddress is string && geo.formattedAddress.size() <= 300 &&
+        geo.country is string && geo.country.size() <= 120 &&
+        geo.administrativeArea is string && geo.administrativeArea.size() <= 120 &&
+        (geo.placeId == null || (geo.placeId is string && geo.placeId.size() <= 200)) &&
+        (geo.elevationMeters == null || (geo.elevationMeters is number && geo.elevationMeters >= -500 && geo.elevationMeters <= 9000)) &&
+        (geo.annualRainfallMm == null || (geo.annualRainfallMm is number && geo.annualRainfallMm >= 0 && geo.annualRainfallMm <= 15000)) &&
+        (geo.meanAnnualTempC == null || (geo.meanAnnualTempC is number && geo.meanAnnualTempC >= -60 && geo.meanAnnualTempC <= 60)) &&
+        (geo.warmestMonthTempC == null || (geo.warmestMonthTempC is number && geo.warmestMonthTempC >= -60 && geo.warmestMonthTempC <= 60)) &&
+        (geo.coldestMonthTempC == null || (geo.coldestMonthTempC is number && geo.coldestMonthTempC >= -60 && geo.coldestMonthTempC <= 60)) &&
+        (geo.driestMonthRainfallMm == null || (geo.driestMonthRainfallMm is number && geo.driestMonthRainfallMm >= 0 && geo.driestMonthRainfallMm <= 5000)) &&
+        (geo.wettestMonthRainfallMm == null || (geo.wettestMonthRainfallMm is number && geo.wettestMonthRainfallMm >= 0 && geo.wettestMonthRainfallMm <= 5000)) &&
+        isValidBiome(geo.biome) &&
+        geo.biomeLabel is string && geo.biomeLabel.size() <= 120 &&
+        geo.biomeSummary is string && geo.biomeSummary.size() <= 500 &&
+        geo.climateZoneNotes is string && geo.climateZoneNotes.size() <= 500 &&
+        isValidWater(geo.inferredWaterRegime) &&
+        geo.climateDataSource is string && geo.climateDataSource.size() <= 200 &&
+        geo.resolvedAt is string && geo.resolvedAt.size() <= 60
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Pillar 2)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'email',
+          'fullName',
+          'preferredAreaUnit',
+          'preferredNutrientUnit',
+          'defaultRegion',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'email',
+          'fullName',
+          'preferredAreaUnit',
+          'preferredNutrientUnit',
+          'defaultRegion',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.userId is string &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.email is string &&
+        data.email.size() <= 200 &&
+        (request.auth.token.email == null || data.email == request.auth.token.email) &&
+        data.fullName is string &&
+        data.fullName.size() >= 1 &&
+        data.fullName.size() <= 100 &&
+        isValidAreaUnit(data.preferredAreaUnit) &&
+        isValidNutrientUnit(data.preferredNutrientUnit) &&
+        data.defaultRegion is string &&
+        data.defaultRegion.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFarmProfile(data, userId, farmId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'name',
+          'countryRegion',
+          'administrativeArea',
+          'locationText',
+          'latitude',
+          'longitude',
+          'elevationMeters',
+          'geoContext',
+          'areaValue',
+          'areaUnit',
+          'soilTexture',
+          'waterAvailability',
+          'typicalSeason',
+          'previousCrop',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'userId',
+          'name',
+          'countryRegion',
+          'administrativeArea',
+          'locationText',
+          'latitude',
+          'longitude',
+          'elevationMeters',
+          'geoContext',
+          'areaValue',
+          'areaUnit',
+          'soilTexture',
+          'waterAvailability',
+          'typicalSeason',
+          'previousCrop',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id is string &&
+        data.id == farmId &&
+        isValidId(data.id) &&
+        data.userId is string &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.name is string &&
+        data.name.size() >= 2 &&
+        data.name.size() <= 120 &&
+        data.countryRegion is string &&
+        data.countryRegion.size() >= 2 &&
+        data.countryRegion.size() <= 120 &&
+        data.administrativeArea is string &&
+        data.administrativeArea.size() <= 120 &&
+        data.locationText is string &&
+        data.locationText.size() <= 200 &&
+        (
+          (data.latitude == null && data.longitude == null) ||
+          (
+            data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+            data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+          )
+        ) &&
+        (data.elevationMeters == null || (data.elevationMeters is number && data.elevationMeters >= -500 && data.elevationMeters <= 9000)) &&
+        isValidGeoContext(data.geoContext) &&
+        (data.areaValue == null || (data.areaValue is number && data.areaValue > 0 && data.areaValue <= 1000000)) &&
+        isValidAreaUnit(data.areaUnit) &&
+        isValidSoilTexture(data.soilTexture) &&
+        isValidWater(data.waterAvailability) &&
+        isValidSeason(data.typicalSeason) &&
+        data.previousCrop is string &&
+        data.previousCrop.size() <= 120 &&
+        data.notes is string &&
+        data.notes.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAssessmentMap(a, userId, assessmentId) {
+      return a is map &&
+        a.keys().hasAll([
+          'id',
+          'userId',
+          'farmId',
+          'farmName',
+          'farmRegion',
+          'assessmentMode',
+          'testDate',
+          'nitrogenValue',
+          'nitrogenUnit',
+          'nitrogenSource',
+          'phosphorusValue',
+          'phosphorusUnit',
+          'phosphorusSource',
+          'potassiumValue',
+          'potassiumUnit',
+          'potassiumSource',
+          'soilPh',
+          'phSource',
+          'soilTexture',
+          'waterAvailability',
+          'season',
+          'previousCrop',
+          'notes',
+          'attachmentNote',
+          'attachmentFileName',
+          'geoContext'
+        ]) &&
+        a.keys().hasOnly([
+          'id',
+          'userId',
+          'farmId',
+          'farmName',
+          'farmRegion',
+          'assessmentMode',
+          'testDate',
+          'nitrogenValue',
+          'nitrogenUnit',
+          'nitrogenSource',
+          'phosphorusValue',
+          'phosphorusUnit',
+          'phosphorusSource',
+          'potassiumValue',
+          'potassiumUnit',
+          'potassiumSource',
+          'soilPh',
+          'phSource',
+          'soilTexture',
+          'waterAvailability',
+          'season',
+          'previousCrop',
+          'notes',
+          'attachmentNote',
+          'attachmentFileName',
+          'geoContext'
+        ]) &&
+        a.id is string && a.id == assessmentId &&
+        a.userId is string && a.userId == userId &&
+        a.farmId is string && isValidId(a.farmId) &&
+        a.farmName is string && a.farmName.size() <= 120 &&
+        a.farmRegion is string && a.farmRegion.size() <= 120 &&
+        isValidAssessmentMode(a.assessmentMode) &&
+        a.testDate is string && a.testDate.size() == 10 && a.testDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        (a.nitrogenValue == null || (a.nitrogenValue is number && a.nitrogenValue >= 0 && a.nitrogenValue <= 2000)) &&
+        isValidNutrientUnit(a.nitrogenUnit) &&
+        isValidMeasurementSource(a.nitrogenSource) &&
+        (a.phosphorusValue == null || (a.phosphorusValue is number && a.phosphorusValue >= 0 && a.phosphorusValue <= 2000)) &&
+        isValidNutrientUnit(a.phosphorusUnit) &&
+        isValidMeasurementSource(a.phosphorusSource) &&
+        (a.potassiumValue == null || (a.potassiumValue is number && a.potassiumValue >= 0 && a.potassiumValue <= 4000)) &&
+        isValidNutrientUnit(a.potassiumUnit) &&
+        isValidMeasurementSource(a.potassiumSource) &&
+        (a.soilPh == null || (a.soilPh is number && a.soilPh >= 2.5 && a.soilPh <= 10.5)) &&
+        isValidMeasurementSource(a.phSource) &&
+        isValidSoilTexture(a.soilTexture) &&
+        isValidWater(a.waterAvailability) &&
+        isValidSeason(a.season) &&
+        a.previousCrop is string && a.previousCrop.size() <= 120 &&
+        a.notes is string && a.notes.size() <= 1200 &&
+        a.attachmentNote is string && a.attachmentNote.size() <= 400 &&
+        a.attachmentFileName is string && a.attachmentFileName.size() <= 200 &&
+        isValidGeoContext(a.geoContext);
+    }
+
+    function isValidDataQualitySummary(dqs) {
+      return dqs is map &&
+        dqs.keys().hasAll(['measuredCount', 'estimatedCount', 'unknownCount', 'details']) &&
+        dqs.keys().hasOnly(['measuredCount', 'estimatedCount', 'unknownCount', 'details']) &&
+        dqs.measuredCount is int && dqs.measuredCount >= 0 && dqs.measuredCount <= 20 &&
+        dqs.estimatedCount is int && dqs.estimatedCount >= 0 && dqs.estimatedCount <= 20 &&
+        dqs.unknownCount is int && dqs.unknownCount >= 0 && dqs.unknownCount <= 20 &&
+        dqs.details is list && dqs.details.size() <= 10 &&
+        (dqs.details.size() == 0 || (
+          dqs.details[0] is map &&
+          dqs.details[0].label is string && dqs.details[0].label.size() <= 100
+        ));
+    }
+
+    function isValidFertilizerGuidance(fg) {
+      return fg is map &&
+        fg.keys().hasAll([
+          'isIllustrative',
+          'cannotPrescribeRates',
+          'rateDisclaimer',
+          'whatResultSuggests',
+          'whatIsStillUnknown',
+          'whatToCheckLocally'
+        ]) &&
+        fg.keys().hasOnly([
+          'isIllustrative',
+          'cannotPrescribeRates',
+          'rateDisclaimer',
+          'whatResultSuggests',
+          'whatIsStillUnknown',
+          'whatToCheckLocally'
+        ]) &&
+        fg.isIllustrative is bool &&
+        fg.cannotPrescribeRates is bool &&
+        fg.rateDisclaimer is string && fg.rateDisclaimer.size() <= 800 &&
+        fg.whatResultSuggests is list && fg.whatResultSuggests.size() <= 15 &&
+        (fg.whatResultSuggests.size() == 0 || (
+          fg.whatResultSuggests[0] is map &&
+          fg.whatResultSuggests[0].nutrientOrTopic is string &&
+          fg.whatResultSuggests[0].nutrientOrTopic.size() <= 120
+        )) &&
+        fg.whatIsStillUnknown is list && fg.whatIsStillUnknown.size() <= 15 &&
+        (fg.whatIsStillUnknown.size() == 0 || (
+          fg.whatIsStillUnknown[0] is string && fg.whatIsStillUnknown[0].size() <= 400
+        )) &&
+        fg.whatToCheckLocally is list && fg.whatToCheckLocally.size() <= 15 &&
+        (fg.whatToCheckLocally.size() == 0 || (
+          fg.whatToCheckLocally[0] is string && fg.whatToCheckLocally[0].size() <= 400
+        ));
+    }
+
+    function isValidRecommendationMap(r, assessmentId) {
+      return r is map &&
+        r.keys().hasAll([
+          'id',
+          'assessmentId',
+          'farmId',
+          'farmName',
+          'farmRegion',
+          'assessmentMode',
+          'geoContext',
+          'status',
+          'confidenceLevel',
+          'confidenceExplanation',
+          'summary',
+          'dataQualitySummary',
+          'missingDataNotes',
+          'whySummary',
+          'verifyLocally',
+          'assumptions',
+          'rankedCrops',
+          'fertilizerGuidance',
+          'isDemoData'
+        ]) &&
+        r.keys().hasOnly([
+          'id',
+          'assessmentId',
+          'farmId',
+          'farmName',
+          'farmRegion',
+          'assessmentMode',
+          'geoContext',
+          'status',
+          'confidenceLevel',
+          'confidenceExplanation',
+          'summary',
+          'dataQualitySummary',
+          'missingDataNotes',
+          'whySummary',
+          'verifyLocally',
+          'assumptions',
+          'rankedCrops',
+          'fertilizerGuidance',
+          'isDemoData'
+        ]) &&
+        r.id is string && r.id.size() >= 1 && r.id.size() <= 128 &&
+        r.assessmentId is string && r.assessmentId == assessmentId &&
+        r.farmId is string && isValidId(r.farmId) &&
+        r.farmName is string && r.farmName.size() <= 120 &&
+        r.farmRegion is string && r.farmRegion.size() <= 120 &&
+        isValidAssessmentMode(r.assessmentMode) &&
+        isValidGeoContext(r.geoContext) &&
+        r.status in ['ranked', 'insufficient_data'] &&
+        r.confidenceLevel in ['high', 'moderate', 'low', 'insufficient'] &&
+        r.confidenceExplanation is string && r.confidenceExplanation.size() <= 1000 &&
+        r.summary is string && r.summary.size() <= 1000 &&
+        isValidDataQualitySummary(r.dataQualitySummary) &&
+        r.missingDataNotes is list && r.missingDataNotes.size() <= 20 &&
+        (r.missingDataNotes.size() == 0 || (r.missingDataNotes[0] is string && r.missingDataNotes[0].size() <= 400)) &&
+        r.whySummary is string && r.whySummary.size() <= 1000 &&
+        r.verifyLocally is list && r.verifyLocally.size() <= 20 &&
+        (r.verifyLocally.size() == 0 || (r.verifyLocally[0] is string && r.verifyLocally[0].size() <= 400)) &&
+        r.assumptions is list && r.assumptions.size() <= 20 &&
+        (r.assumptions.size() == 0 || (r.assumptions[0] is string && r.assumptions[0].size() <= 400)) &&
+        r.rankedCrops is list && r.rankedCrops.size() <= 15 &&
+        (r.rankedCrops.size() == 0 || (
+          r.rankedCrops[0] is map &&
+          r.rankedCrops[0].cropSlug is string &&
+          r.rankedCrops[0].cropSlug.size() <= 100
+        )) &&
+        isValidFertilizerGuidance(r.fertilizerGuidance) &&
+        r.isDemoData is bool;
+    }
+
+    function isValidAssessmentBundle(data, userId, assessmentId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'farmId',
+          'assessment',
+          'recommendation',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'userId',
+          'farmId',
+          'assessment',
+          'recommendation',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id is string &&
+        data.id == assessmentId &&
+        isValidId(data.id) &&
+        data.userId is string &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.farmId is string &&
+        isValidId(data.farmId) &&
+        data.farmId == data.assessment.farmId &&
+        data.farmId == data.recommendation.farmId &&
+        isValidAssessmentMap(data.assessment, userId, assessmentId) &&
+        isValidRecommendationMap(data.recommendation, assessmentId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Match Rules
+    // -------------------------------------------------------------------------
+
+    // User profile & PII isolation (/users/{userId})
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName',
+          'preferredAreaUnit',
+          'preferredNutrientUnit',
+          'defaultRegion',
+          'email',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // User-owned Farm Profiles (/users/{userId}/farms/{farmId})
+      match /farms/{farmId} {
+        allow get: if isValidId(userId) && isValidId(farmId) && isVerifiedOwner(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(farmId) &&
+          isValidFarmProfile(incoming(), userId, farmId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(farmId) &&
+          isValidFarmProfile(incoming(), userId, farmId) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'countryRegion',
+              'administrativeArea',
+              'locationText',
+              'latitude',
+              'longitude',
+              'elevationMeters',
+              'geoContext',
+              'areaValue',
+              'areaUnit',
+              'soilTexture',
+              'waterAvailability',
+              'typicalSeason',
+              'previousCrop',
+              'notes',
+              'updatedAt'
+            ])
+          ) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isValidId(userId) && isValidId(farmId) && isVerifiedOwner(userId);
+      }
+
+      // User-owned Soil Assessments & Recommendations (/users/{userId}/assessments/{assessmentId})
+      match /assessments/{assessmentId} {
+        allow get: if isValidId(userId) && isValidId(assessmentId) && isVerifiedOwner(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(assessmentId) &&
+          isValidAssessmentBundle(incoming(), userId, assessmentId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          exists(/databases/$(database)/documents/users/$(userId)/farms/$(incoming().farmId)) &&
+          get(/databases/$(database)/documents/users/$(userId)/farms/$(incoming().farmId)).data.userId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(assessmentId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

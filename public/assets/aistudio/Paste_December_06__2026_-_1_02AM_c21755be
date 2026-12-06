@@ -1,0 +1,652 @@
+Build a complete, responsive web application called “Soilwise” for the hackathon
+problem statement: Smart Crop and Fertilizer Recommendation System.
+
+The app helps farmers enter soil and farm conditions, explore suitable crops,
+understand why they are recommended, and get responsible next-step guidance.
+Build a working end-to-end product, not just a landing page or visual prototype.
+
+First: inspect the project
+
+Before changing anything:
+
+  - Inspect the existing repository, framework, and available scripts.
+  - Preserve useful existing code and conventions.
+  - If the repository is empty, create the application using the stack below.
+  - Implement the app, database schema, seed/demo data, and setup documentation.
+  - Run the available checks and fix errors before finishing.
+  - Do not claim a feature works unless it is implemented.
+
+Preferred technology stack
+
+If the repository does not already dictate a stack, use:
+
+  - Next.js with the App Router
+  - TypeScript
+  - Tailwind CSS
+  - Reusable accessible UI components (shadcn/ui is acceptable)
+  - Supabase for PostgreSQL, authentication, and optional report/photo storage
+  - Zod or an equivalent library for form validation
+  - A chart library only where it improves comprehension
+
+Use current stable versions and avoid unnecessary dependencies. Keep secrets
+server-side. Never hard-code credentials.
+
+If Supabase credentials are unavailable during development:
+
+  - Still implement the real Supabase integration and SQL schema.
+  - Provide a clearly labeled local demo mode with seeded sample data so the app
+    can be explored.
+  - Make it obvious when the user is in demo mode.
+  - Do not silently pretend demo data was saved to a real database.
+
+Product goals
+
+The app should:
+
+1.  Help a farmer create and manage a farm profile.
+2.  Collect soil, location, season, water, and crop-history information.
+3.  Produce a transparent, ranked list of crop options.
+4.  Explain the factors behind each recommendation.
+5.  Provide cautious, context-aware fertilizer and soil-improvement guidance.
+6.  Save recommendation history and allow reports to be shared or downloaded.
+7.  Work well on mobile, in low-bandwidth conditions, and for users with limited
+    technical experience.
+
+The app must be useful without claiming to replace a soil laboratory,
+agronomist, or local agricultural authority.
+
+Visual and interaction direction
+
+Create an aesthetic, human-made interface that feels like a thoughtful
+agricultural product—not a generic admin dashboard or AI-generated template.
+
+Visual identity:
+
+  - Product name: Soilwise
+  - Warm ivory/off-white background
+  - Deep forest green as the primary color
+  - Sage green and muted leaf tones for secondary accents
+  - Small amounts of terracotta or golden yellow for highlights
+  - Use a refined, readable sans-serif for interface text and an optional
+    distinctive serif for editorial headings
+  - Use restrained shadows, soft borders, generous spacing, and carefully
+    aligned layouts
+  - Add subtle botanical details or simple custom crop/soil illustrations where
+    useful
+  - Avoid excessive gradients, neon colors, glassmorphism, oversized cards, and
+    decorative elements that reduce readability
+  - Use consistent icons, button styles, spacing, and typography throughout
+  - Include thoughtful empty, loading, success, and error states
+  - Use accessible contrast, keyboard navigation, visible focus states, and
+    appropriate labels
+
+The interface should feel warm, calm, trustworthy, and practical. It should look
+good on a phone as well as a desktop.
+
+Main navigation and pages
+
+Create these pages or equivalent views:
+
+1. Landing page
+
+  - Clear headline explaining the product in farmer-friendly language
+  - Primary CTA: “Start a soil assessment”
+  - Secondary CTA: “Explore a sample recommendation”
+  - Short explanation of how it works: Add farm details → Compare crops →
+    Understand next steps
+  - Feature highlights: transparent recommendations, saved farm profiles,
+    shareable results
+  - A concise and visible note that recommendations are informational and should
+    be checked against local expert guidance
+  - Use tasteful agricultural imagery or original lightweight illustrations; do
+    not use broken image URLs
+
+2. Authentication
+
+  - Sign up, sign in, and sign out using Supabase Auth
+  - Include a usable demo entry path when demo mode is enabled
+  - Keep the interface simple and friendly
+  - Protect user-specific farm and recommendation data
+  - Show useful validation and authentication error messages
+
+3. Farmer dashboard
+
+  - Welcome message and quick action to start an assessment
+  - Summary of the farmer’s farms and recent recommendations
+  - A clear empty state for a new user
+  - Recent activity, saved farms, and shortcuts
+  - Do not expose one user’s private farm data to another user
+
+4. Farm profile
+
+Allow users to create, edit, and select farm profiles. Capture:
+
+  - Farm name
+  - Region/country and optional administrative area
+  - Location as user-entered text, with optional coordinates if available
+  - Field size and unit
+  - Soil texture, if known
+  - Irrigation/water availability
+  - Typical growing season or planting window
+  - Previous crop or crop rotation history
+  - Optional notes
+
+Do not require precise GPS location. Explain why any location data is requested.
+
+5. Soil assessment form
+
+Create a guided, mobile-friendly, multi-step form with a progress indicator.
+
+Collect:
+
+  - Selected farm
+  - Soil-test date
+  - Nitrogen (N)
+  - Phosphorus (P)
+  - Potassium (K)
+  - Soil pH
+  - Units for each soil nutrient where applicable
+  - Soil texture, if known
+  - Water/irrigation availability
+  - Season or planting window
+  - Previous crop, if known
+  - Optional farmer notes
+  - Data source for each test: laboratory report, test kit, farmer estimate, or
+    unknown
+
+Requirements:
+
+  - Show brief, plain-language explanations for N, P, K, and pH.
+  - Clearly label units; never assume a unit silently.
+  - Validate numeric ranges and show helpful errors.
+  - Allow “I don’t know” for optional fields.
+  - Never treat missing values as zero.
+  - Clearly distinguish measured values from estimates.
+  - Allow a user to review and edit entries before submitting.
+  - Optionally support soil-test report upload, but only if storage and
+    extraction are genuinely implemented. If OCR is not implemented, do not
+    claim that a photo was analyzed; instead allow the user to attach a report
+    for reference and manually enter its values.
+
+6. Recommendation results
+
+Display:
+
+  - Three or more ranked crop options when the available data supports that many
+  - A clear suitability label or score with an explanation of what it means
+  - The main factors that helped and constrained each crop
+  - Water/irrigation considerations
+  - Growing-season or duration information only when backed by the crop catalog
+  - Missing information that could change the ranking
+  - A side-by-side crop comparison
+  - A “Why this recommendation?” section in plain language
+  - A “What to verify locally” section
+  - Save, print, and share/export actions
+
+Make the results understandable and avoid false precision. If the information is
+insufficient, say so and show what the farmer can provide to improve the
+assessment.
+
+7. Fertilizer and soil guidance
+
+  - Show nutrient-related guidance only when supported by the stored crop and
+    recommendation data.
+  - Explain the relevant nutrient or soil constraint in simple language.
+  - Where exact application rates cannot be safely determined from the available
+    context, do not invent a rate or product.
+  - Explain what information is missing and recommend consulting a local
+    agronomist, soil lab, or official regional guidance.
+  - If sample fertilizer guidance is included for a demo, label it clearly as
+    illustrative and not a real prescription.
+  - Never represent a generic recommendation as a guaranteed yield, profit, or
+    locally validated agronomic prescription.
+
+8. Recommendation history
+
+  - List saved assessments by farm and date
+  - Allow users to open, compare, and delete their own records
+  - Show which values were measured, estimated, or unknown at the time
+  - Include useful empty, loading, and error states
+
+9. Settings and help
+
+  - Profile and account settings
+  - Data/privacy explanation
+  - Help section explaining soil parameters and units
+  - Clear disclaimer and links/placeholders for local agricultural resources
+  - Sign out
+
+Recommendation logic
+
+Implement a transparent, testable recommendation service. Do not rely on an
+opaque hard-coded “AI” claim.
+
+Use a crop catalog that includes:
+
+  - Crop name and description
+  - Suitable pH range
+  - Nutrient requirements or supported nutrient ranges, if reliable data is
+    available
+  - Water needs
+  - Suitable soil textures, if available
+  - Season/planting-window information, if available
+  - Region applicability and source metadata
+  - Guidance notes and limitations
+
+Create a scoring approach that:
+
+  - Compares available assessment data against crop catalog criteria
+  - Handles missing values without treating them as bad values or zeroes
+  - Produces a suitability score or tier with visible contributing factors
+  - Avoids recommending crops that are unsupported by the configured
+    region/catalog
+  - Can explain both positive matches and constraints
+  - Can return “not enough information” rather than forcing a recommendation
+
+Keep the scoring logic isolated in a service/module and write tests for it. Add
+comments explaining the scoring assumptions. Do not claim the sample catalog is
+scientifically validated. Seed data must be clearly labeled as illustrative
+unless it is supported by cited, region-specific sources included in the app.
+
+Database requirements
+
+Use PostgreSQL through Supabase. Create versioned SQL migrations or a complete
+schema file and document how to apply it.
+
+Include appropriate tables for:
+
+  - profiles: user identity and preferences
+  - farms: owner, farm name, region, optional coordinates, area/unit, texture,
+    irrigation, season, notes
+  - soil_assessments: farm, test date, soil N/P/K/pH, units, data sources, crop
+    history, notes, timestamps
+  - crop_catalog: crop metadata, suitability criteria, region applicability,
+    source and update metadata
+  - recommendations: assessment, ranked crop results, score/tier, explanation,
+    assumptions, and created timestamp
+  - recommendation_items or an equivalent normalized structure for individual
+    crop results and contributing factors
+  - attachments, if report storage is implemented
+  - Optional audit/history table only if useful and implemented
+
+Database rules:
+
+  - Use UUID primary keys and created/updated timestamps where appropriate.
+  - Add foreign keys, useful indexes, and sensible constraints.
+  - Ensure all farmer-owned records are scoped to their authenticated user.
+  - Add Supabase Row Level Security policies for every user-owned table.
+  - Keep public/read-only crop catalog access separate from private user data.
+  - Never expose service-role keys in browser code.
+  - Include seed data for a demo farm, soil assessment, and a small illustrative
+    crop catalog.
+  - Clearly label illustrative catalog entries and include source fields so
+    reliable regional sources can be added later.
+  - Include data deletion behavior or document how related records are handled.
+
+Privacy and security
+
+  - Collect only information needed for the app.
+  - Do not require exact coordinates.
+  - Keep user records private using authentication and RLS.
+  - Validate all inputs on the server as well as in the browser.
+  - Sanitize user-generated text where appropriate.
+  - Do not put secrets in source code or commit real .env values.
+  - Provide .env.example with required variable names and safe placeholders.
+  - Add basic rate limiting or abuse protections where appropriate for public
+    endpoints.
+  - Make privacy and data handling understandable to users.
+
+Accessibility and localization readiness
+
+  - Use semantic HTML and accessible form labels.
+  - Support keyboard-only navigation.
+  - Provide clear focus indicators and screen-reader labels.
+  - Do not rely on color alone to communicate recommendation status.
+  - Use concise, plain-language labels.
+  - Structure copy so localization and translation can be added later.
+  - Make the layout usable on small screens and zoomed text.
+
+Engineering expectations
+
+  - Use reusable components and a clear folder structure.
+  - Separate UI, database access, validation, and recommendation logic.
+  - Use TypeScript types throughout.
+  - Include loading, empty, success, and error states.
+  - Add tests for validation and recommendation scoring.
+  - Avoid fake buttons and dead-end interactions.
+  - Do not use hard-coded UI-only state when the feature should persist to the
+    database.
+  - Include realistic error handling for unavailable database connections.
+  - Ensure demo mode is isolated from production mode.
+  - Include a README with:
+      - Product overview
+      - Tech stack
+      - Local setup steps
+      - Supabase project setup
+      - How to apply migrations and seed data
+      - Required environment variables
+      - How to run tests and the application
+      - Demo-mode behavior
+      - Recommendation limitations and data-source notes
+
+Definition of done
+
+The application is complete when:
+
+  - A new user can enter the app or use the clearly marked demo mode.
+  - A farmer can create/select a farm and complete a soil assessment.
+  - The app returns ranked, explainable crop options or clearly explains why it
+    cannot.
+  - The user can save and reopen the assessment and recommendations.
+  - Data is stored in Supabase when configured, with RLS protecting private
+    records.
+  - Demo mode works without pretending to persist to Supabase.
+  - The app is responsive and visually polished on mobile and desktop.
+  - All major buttons and flows work.
+  - Validation and recommendation tests pass.
+  - The README and .env.example are present.
+  - The project builds without errors.
+
+At the end, provide a concise implementation summary, list the important files
+created or changed, give setup/run commands, state which features require
+Supabase credentials, and disclose any limitations. Do not claim tests passed
+unless you actually ran them.
+
+Frontend designer brief
+
+Act as a senior product designer and frontend engineer. Design and build the
+complete frontend for Soilwise, a farmer-friendly crop and soil recommendation
+website.
+
+Do not stop at a landing page or create a static design mockup. Implement the
+actual responsive screens, navigation, forms, states, and interactions for the
+application described in the main prompt. The interface should feel cohesive
+from the first visit through completing and revisiting a soil assessment.
+
+Design vision
+
+Create a warm, calm, trustworthy product for real farmers and agricultural
+advisors. It should feel human-made, editorial, and practical—like a carefully
+designed climate-tech product, not a generic SaaS admin template.
+
+The visual tone should communicate:
+
+  - Trust: clear information hierarchy, transparent recommendations, visible
+    sources and limitations
+  - Warmth: natural colors, friendly language, humane empty states, welcoming
+    illustrations
+  - Clarity: farmers should understand what to do next without needing to
+    interpret a complex dashboard
+  - Craft: thoughtful spacing, typography, icons, transitions, and responsive
+    details
+
+Avoid:
+
+  - Generic dashboard layouts with rows of identical cards
+  - Excessive gradients, neon colors, glass effects, and overly rounded
+    everything
+  - Stock “AI” visuals, robot imagery, decorative charts with no meaning, or
+    fake data presented as real
+  - Dense screens, tiny text, unexplained metrics, and color-only status
+    indicators
+  - Fake controls, buttons that do nothing, and decorative elements that look
+    interactive
+
+Visual system
+
+Use the existing project’s design system if one is already established.
+Otherwise, create a small, consistent design system.
+
+Palette
+
+  - Warm ivory or soft parchment for the main canvas
+  - Deep forest green for primary actions and important headings
+  - Sage and muted olive for secondary accents
+  - Charcoal or deep brown for readable body text
+  - Terracotta or soft golden yellow used sparingly for highlights and attention
+    states
+  - Pale green, amber, and muted red for status backgrounds, always paired with
+    text or icons
+
+Use color with restraint. Keep text contrast accessible. Use CSS variables or
+theme tokens so the palette can be adjusted centrally.
+
+Typography
+
+  - Choose a highly readable sans-serif for interface and body text.
+  - A restrained editorial serif may be used for prominent page headings if it
+    improves the visual character.
+  - Establish a consistent type scale for page titles, section headings, body
+    copy, helper text, labels, and captions.
+  - Keep form labels and essential instructions comfortably readable on mobile.
+
+Shape and layout
+
+  - Use a consistent spacing scale and a clear grid.
+  - Prefer subtle borders, soft natural shadows, and moderate corner radii.
+  - Give content room to breathe, but avoid oversized empty areas that make the
+    app feel unfinished.
+  - Use small botanical or soil-inspired details only where they support the
+    product story.
+  - Use real icons from the chosen icon library consistently; do not mix emoji
+    with interface icons.
+
+App shell and navigation
+
+Create a consistent application shell for signed-in pages:
+
+  - Desktop: refined left navigation or a slim top navigation, selected based on
+    what best fits the product’s information architecture.
+  - Mobile: compact header with an accessible menu or a simple bottom navigation
+    for the most important destinations.
+  - Include the Soilwise wordmark or a tasteful text-based logo.
+  - Navigation should include Dashboard, Farms, New assessment, History, and
+    Help/Settings as appropriate.
+  - Make the current location obvious.
+  - Include an account menu and sign-out action when authenticated.
+  - Keep the main content width comfortable and responsive.
+  - Do not let navigation occupy excessive space on small screens.
+
+Screens to design and implement
+
+1. Landing page
+
+Create a polished public entry page with:
+
+  - A memorable, farmer-friendly headline and concise supporting text
+  - A primary action to start an assessment
+  - A secondary action to try a sample recommendation
+  - A simple three-step “how it works” section
+  - A small product preview showing a sample result without presenting it as
+    real user data
+  - A trust section explaining that recommendations are transparent and
+    informational
+  - A clear, visible limitation/disclaimer
+  - A footer with About, Help, Privacy, and relevant resource links
+
+Use a restrained hero visual—such as an original field illustration, soil-layer
+graphic, crop silhouette, or tasteful photo with a soft treatment. Avoid generic
+AI artwork. If using remote images, include reliable fallbacks or use local
+assets so the page never displays broken images.
+
+2. Sign-in and sign-up
+
+  - Design simple, welcoming authentication screens that match the product.
+  - Keep forms compact, clear, and accessible.
+  - Include useful validation and error states.
+  - Provide the clearly labeled demo option if demo mode exists.
+  - Do not make the user hunt for sign-up, sign-in, or password-recovery
+    actions.
+
+3. Dashboard
+
+Design a useful first screen rather than a wall of metrics:
+
+  - A warm greeting and one prominent “Start a soil assessment” action
+  - A farm selector or clear prompt to add a first farm
+  - Recent assessments with date and farm name
+  - A small “continue where you left off” section where relevant
+  - A clear new-user empty state with a useful next action
+  - Avoid statistics unless they come from real persisted data
+
+4. Farm creation and editing
+
+  - Use a readable form layout with sections such as Farm details, Location,
+    Soil and water, and Growing season.
+  - Explain optional location information and do not pressure the user to
+    provide precise coordinates.
+  - Use visible units for farm area.
+  - Use plain-language helper text.
+  - Support editing and show saved/unsaved state clearly.
+
+5. Soil assessment wizard
+
+Build a guided, mobile-friendly, multi-step form:
+
+  - Show the current step, total steps, and progress in a non-intrusive way.
+  - Use short steps with one clear purpose each, such as Farm, Soil test, Water
+    and season, Review.
+  - Group related inputs.
+  - Include helpful descriptions for nitrogen, phosphorus, potassium, and pH.
+  - Make units explicit and easy to understand.
+  - Provide “I don’t know” or “Not tested” choices for optional values.
+  - Distinguish lab-tested results from test-kit readings and estimates.
+  - Keep entered values when moving backward or if validation fails.
+  - Provide clear Back, Continue, Save draft, and Review actions where
+    appropriate.
+  - Show a review screen before submission.
+  - On small screens, keep the primary action reachable without obscuring form
+    fields or keyboard focus.
+
+6. Recommendation results
+
+Make results scannable, explanatory, and honest:
+
+  - Start with a clear result heading and a concise summary.
+  - Show the top recommendation prominently, followed by alternatives.
+  - Explain what a score or suitability tier means; never rely on a number
+    alone.
+  - Show helpful and limiting factors as readable text with icons or labels.
+  - Include a water/season considerations section where data is available.
+  - Call out missing data that could affect the ranking.
+  - Provide a side-by-side comparison that works on mobile—use stacked
+    comparison sections on narrow screens instead of forcing a wide table.
+  - Include a visible “Why this recommendation?” explanation.
+  - Include “What to verify locally” guidance.
+  - Provide working Save, Compare, Print, and Share/Export actions where
+    implemented.
+  - Keep the disclaimer visible but not alarmist.
+  - Do not use fabricated charts or precise-looking scores unsupported by the
+    recommendation logic.
+
+7. Fertilizer and soil guidance
+
+  - Present guidance as practical next steps, not as an authoritative
+    prescription.
+  - Use clear sections such as “What the result suggests,” “What is still
+    unknown,” and “What to check locally.”
+  - If the system cannot safely determine a rate or product, say so plainly.
+  - Make illustrative demo guidance visually distinguishable from validated
+    local guidance.
+  - Do not show invented dosage instructions.
+
+8. Recommendation history
+
+  - Use a clear list or compact table that becomes readable cards on mobile.
+  - Show date, farm, key inputs, and a concise result summary.
+  - Include actions to reopen, compare, or delete records where implemented.
+  - Provide helpful loading, error, and empty states.
+
+9. Help, settings, and privacy
+
+  - Use plain language and an easy-to-scan structure.
+  - Explain soil parameters and units.
+  - Explain how farm and assessment data is used.
+  - Keep privacy and recommendation limitations easy to find.
+  - Use a searchable help experience only if it is genuinely implemented;
+    otherwise provide a clean topic list.
+
+Forms and data visualization
+
+  - Use sensible input controls: numeric fields for measured values, selects for
+    known categories, radio-card options for simple choices, and textareas only
+    for notes.
+  - Every input must have a visible label. Placeholder text must not replace
+    labels.
+  - Show units beside or inside the input in a way that remains clear on mobile.
+  - Show field-level validation next to the relevant field and a useful summary
+    when a form has multiple errors.
+  - Make loading and saving states visible and prevent accidental duplicate
+    submissions.
+  - Use charts only when they help explain data. Label axes and units, provide a
+    textual equivalent, and make the chart usable on mobile.
+  - Never display sample/demo values without clearly identifying them as
+    examples.
+
+Interaction details
+
+Add restrained, purposeful interaction polish:
+
+  - Clear hover, active, focus, disabled, loading, success, and error states
+  - Short, subtle transitions for navigation and expanding content
+  - Toasts or inline feedback for saves and completed actions
+  - Confirmation before destructive actions such as deleting a farm or
+    assessment
+  - Helpful tooltips only where inline text would make the screen too crowded
+  - Keyboard-accessible dialogs, menus, and popovers
+  - Respect prefers-reduced-motion
+  - Avoid animation that delays the user or distracts from form completion
+
+Responsive and accessibility requirements
+
+Design mobile-first and verify layouts at small, medium, and wide viewport
+sizes.
+
+  - No horizontal scrolling at common phone widths.
+  - Forms and buttons must be comfortable to use by touch.
+  - Use semantic landmarks and heading order.
+  - Ensure all controls are reachable and operable by keyboard.
+  - Provide visible focus indicators.
+  - Use accessible names for icon-only controls.
+  - Don’t communicate statuses through color alone.
+  - Support zoomed text without clipping or overlapping content.
+  - Keep modals and menus usable with keyboard and assistive technology.
+  - Use accessible contrast for text, controls, and status colors.
+
+Implementation expectations
+
+  - Build the actual pages and reusable components in the project’s existing
+    framework.
+  - Reuse shared components for buttons, fields, alerts, cards, badges,
+    navigation, page headers, and empty states.
+  - Keep components focused and maintainable; avoid creating one giant page
+    component.
+  - Keep the design tokens centralized.
+  - Connect the UI to the real database and application logic from the main
+    prompt.
+  - If the app is in demo mode, show a small but clear demo-mode indicator.
+  - Provide realistic loading, empty, error, and success states.
+  - Ensure all visible actions work or are clearly disabled with an explanation.
+  - Do not replace real data flows with hard-coded arrays except for explicitly
+    labeled demo data.
+  - Preserve the project’s existing framework and useful components rather than
+    rebuilding unnecessarily.
+
+Frontend acceptance checklist
+
+Before finishing, verify:
+
+  - The landing page, authentication, dashboard, farms, assessment wizard,
+    results, history, and help/settings screens are implemented.
+  - The complete assessment flow works from form entry through saved results.
+  - The design is consistent across all screens.
+  - The UI is polished at mobile and desktop sizes.
+  - No visible element looks like a dead button.
+  - Empty, loading, validation, success, and error states are present.
+  - Demo content is clearly labeled.
+  - Recommendation limitations are visible and understandable.
+  - Keyboard navigation and accessible labels are included.
+  - The application builds successfully.
+
+At completion, summarize the design system, pages implemented, key interactions,
+and any visual or functional limitations that remain.

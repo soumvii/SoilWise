@@ -1,0 +1,267 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private farmer account preferences and identity details stored per authenticated Firebase user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "Verified account email address (PII, owner-only)."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Farmer display name."
+        },
+        "preferredAreaUnit": {
+          "type": "string",
+          "enum": ["acres", "hectares"],
+          "description": "Default land area measurement unit."
+        },
+        "preferredNutrientUnit": {
+          "type": "string",
+          "enum": ["kg/ha", "ppm", "lb/acre"],
+          "description": "Default soil nutrient measurement unit."
+        },
+        "defaultRegion": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional default country or agricultural region."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "fullName",
+        "preferredAreaUnit",
+        "preferredNutrientUnit",
+        "defaultRegion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FarmProfile": {
+      "title": "FarmProfile",
+      "description": "Farm or field plot record belonging to an authenticated farmer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document identifier."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Farm or plot name."
+        },
+        "countryRegion": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Country or agricultural region."
+        },
+        "administrativeArea": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "State, province, or district."
+        },
+        "locationText": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Village, town, or formatted address label."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Optional WGS84 latitude (-90 to 90) or null."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Optional WGS84 longitude (-180 to 180) or null."
+        },
+        "elevationMeters": {
+          "type": "number",
+          "description": "Optional elevation in meters (-500 to 9000) or null."
+        },
+        "geoContext": {
+          "type": "object",
+          "description": "Optional resolved biome and climate summary object or null."
+        },
+        "areaValue": {
+          "type": "number",
+          "description": "Optional plot area size (> 0 to 1000000) or null."
+        },
+        "areaUnit": {
+          "type": "string",
+          "enum": ["acres", "hectares"],
+          "description": "Unit for areaValue."
+        },
+        "soilTexture": {
+          "type": "string",
+          "enum": ["sandy", "loamy", "clay", "silty", "peaty", "unknown"],
+          "description": "Observed topsoil texture."
+        },
+        "waterAvailability": {
+          "type": "string",
+          "enum": ["rainfed_low", "rainfed_moderate", "rainfed_high", "irrigated", "unknown"],
+          "description": "Primary water source or rainfall regime."
+        },
+        "typicalSeason": {
+          "type": "string",
+          "enum": [
+            "kharif_monsoon",
+            "rabi_cool",
+            "zaid_summer",
+            "spring",
+            "summer",
+            "autumn",
+            "year_round",
+            "unknown"
+          ],
+          "description": "Primary planting window."
+        },
+        "previousCrop": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Previous crop grown on this plot."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Field observations and notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "countryRegion",
+        "administrativeArea",
+        "locationText",
+        "latitude",
+        "longitude",
+        "elevationMeters",
+        "geoContext",
+        "areaValue",
+        "areaUnit",
+        "soilTexture",
+        "waterAvailability",
+        "typicalSeason",
+        "previousCrop",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AssessmentBundle": {
+      "title": "AssessmentBundle",
+      "description": "Immutable soil assessment record paired with its computed crop recommendation for a farm plot.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Assessment document identifier."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "farmId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent FarmProfile document identifier."
+        },
+        "assessment": {
+          "type": "object",
+          "description": "Structured SoilAssessmentRecord data with bounded fields and null-preserved unknown readings."
+        },
+        "recommendation": {
+          "type": "object",
+          "description": "Structured RecommendationResult including status, confidenceLevel, rankedCrops (<= 15), and fertilizerGuidance."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "farmId",
+        "assessment",
+        "recommendation",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private farmer profile and preferences document."
+    },
+    "/users/{userId}/farms/{farmId}": {
+      "schema": { "$ref": "#/entities/FarmProfile" },
+      "description": "User-owned farm and plot profiles."
+    },
+    "/users/{userId}/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/AssessmentBundle" },
+      "description": "User-owned soil assessments and ranked crop recommendations."
+    }
+  }
+}

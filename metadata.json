@@ -1,0 +1,6 @@
+{
+  "name": "Soilwise",
+  "description": "Smart crop and fertilizer recommendation system helping farmers assess soil conditions, compare suitable crops, and plan responsible next steps.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
